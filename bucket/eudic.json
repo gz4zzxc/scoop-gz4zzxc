@@ -1,5 +1,5 @@
 {
-    "version": "26.11.3.0",
+    "version": "26.11.4.0",
     "description": "权威英语词典软件，支持屏幕取词与真人发音",
     "homepage": "https://www.eudic.net/",
     "license": "Proprietary",
@@ -13,8 +13,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://www.eudic.net/download/eudic_win.zip?v=26.11.3#/eudic_win.zip",
-            "hash": "92364dad0ee90310eaf832eb608a2a3025711a857d61d56da5512a8b7892227f"
+            "url": "https://www.eudic.net/download/eudic_win.zip?v=26.11.4#/eudic_win.zip",
+            "hash": "f5c61de8cfc12c9a946ef7b1424d2b268ff4a72dc8abe04f0e762da9990d134f"
         }
     },
     "installer": {
