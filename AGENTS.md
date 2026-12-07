@@ -29,6 +29,10 @@ python3 -c "import json; json.load(open('bucket/app-name.json'))"
 
 # Windows (PowerShell)
 Get-Content bucket\app-name.json -Raw | ConvertFrom-Json
+
+# Validate against Scoop schema.json (Windows PowerShell 7+)
+$schema = Get-Content "$env:USERPROFILE\scoop\apps\scoop\current\schema.json" -Raw
+Test-Json -Json (Get-Content bucket\app-name.json -Raw) -Schema $schema -ErrorAction Stop
 ```
 
 ### Validating checkver/autoupdate
@@ -62,16 +66,16 @@ iwr -useb https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/bin/chec
 
 CDN blocks generic `User-Agent` headers with 403.
 
-- **checkver**: MUST include `"useragent": "Mozilla/5.0..."`.
+- **checkver**: MUST include `"useragent": "Mozilla/5.0..."` (do NOT put `"useragent"` at top level, as Scoop's `schema.json` rejects unknown root keys).
 - **install**: `pre_install` downloads manually via `Invoke-WebRequest -UserAgent ...`
 - **Workaround**: a dummy CDN URL (`.../LICENSE#/dl-bypass`) is used as placeholder since Scoop requires a valid `url` field
-- **Hash maintenance**: the workflow re-downloads the real installer with the manifest User-Agent and refreshes the hash embedded in `pre_install`
+- **Hash maintenance**: the workflow re-downloads the real installer with `checkver.useragent` and refreshes `$expectedHash` embedded in `pre_install` (reverting a version bump if the download fails so version and hash never drift)
 
 #### 2. Dida365 (checkver script + InnoSetup + hash re-validation)
 
 Dida365 (TickTick China) exposes no stable version API and its CDN frequently repacks installers — same version, different binary hash.
 
-- **checkver**: PowerShell `script` block downloads the exe and extracts `ProductVersion`
+- **checkver**: PowerShell `script` block ensures the parent cache directory exists (`New-Item -ItemType Directory ... -Force`), downloads the exe with explicit `-TimeoutSec` and retries, and extracts `ProductVersion`
 - **install**: `"innosetup": true` unpacks without running the installer (portable mode)
 - **architecture**: provides both `type=win` and `type=win64` URLs for auto-selection
 - **Hash drift mitigation**: the CI workflow downloads current installers and compares hashes against the manifest, updating even when the version number hasn't changed. This is required because `checkver -u` only fires on version changes.
@@ -82,7 +86,7 @@ Dida365 (TickTick China) exposes no stable version API and its CDN frequently re
 
 Distributes as a zip containing an NSIS installer.
 
-- **checkver**: download zip, extract inner exe, read `ProductVersion`
+- **checkver**: ensures the parent cache directory exists (`New-Item -ItemType Directory ... -Force`), downloads zip with explicit `-TimeoutSec`, extracts inner exe in a `try/finally` block, and reads `ProductVersion`
 - **install**: `Expand-7ZipArchive` (Scoop helper) extracts exe → app.7z → files
 - **cleanup**: removes `uninst.exe.nsis` and `$PLUGINSDIR` after extraction
 
@@ -114,7 +118,7 @@ Designed to coexist with other Python managers (uv, system python).
    - 4-space indentation
    - Double quotes for keys and string values
    - No trailing commas
-   - Valid JSON required (workflow fails on invalid syntax)
+   - Valid JSON and Scoop `schema.json` compliance required (workflow fails on invalid syntax or schema)
 
 2. **PowerShell compatibility**
    - Must run on PowerShell Core (pwsh) 7+ (GitHub Action environment)

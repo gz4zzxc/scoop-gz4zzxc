@@ -111,7 +111,22 @@ scoop install gz4zzxc/pixpin
 scoop install gz4zzxc/rayburst
 ```
 
-ndi-tools 使用官方完整安装器，不是纯便携包；如果系统中已有通过 Program Files 或 WinGet 安装的 NDI Tools，请先卸载旧版，否则 manifest 会主动中止安装以避免 Inno Setup 注册项冲突。
+### 📡 NDI Tools 安装说明
+
+`ndi-tools` 使用官方完整 Inno Setup 安装器（非纯便携包），包含 Webcam / HX Driver / Codec 等系统组件，安装或更新可能需要管理员权限；如果系统中已有通过 Program Files 或 WinGet 安装的 NDI Tools，manifest 会主动中止安装以避免注册项冲突，请先卸载旧版再重试。
+
+### ⚡ Rayburst（原 Motrix Next）安装说明
+
+上游仓库 `AnInsomniacy/motrix-next` 已更名为 `AnInsomniacy/rayburst`，本仓库已将清单迁移为 `rayburst`：
+
+- **架构支持**：同时提供 `64bit` 与 `arm64` 安装包
+- **便携解包**：通过 `Expand-7zipArchive` 直接解包官方 NSIS 安装器到 Scoop 目录，不写入 `Program Files`，也不依赖 UAC
+- **从旧版 `motrix-next` 迁移**：
+
+```powershell
+scoop uninstall motrix-next
+scoop install gz4zzxc/rayburst
+```
 
 ### 📌 PixPin 安装说明
 
@@ -174,7 +189,7 @@ scoop install gz4zzxc/dida365
 - **范围**：所有定义了 `checkver` 和 `autoupdate` 的应用
 - **工作原理**：
   - 校验所有清单的 JSON 语法与 Scoop `schema.json` 规范
-  - 逐个清单独立运行 `checkver.ps1 -Update -ThrowError`（跳过已冻结的清单），避免单个上游波动阻塞其它应用更新
+  - 逐个清单独立运行 `checkver.ps1 -Update -ThrowError`（自动跳过未定义 `checkver` 的清单），避免单个上游波动阻塞其它应用更新
   - 对 `aliyundrive`、`dida365`、`ndi-tools` 等稳定 URL 或自定义下载清单额外复核真实安装包哈希（含超时与重试保护）
   - 动态同步 README 「可用应用」表格中的版本并校验一致性
   - 使用 `[skip ci]` 直接提交并推送到 `main` 分支以避免循环
