@@ -25,12 +25,12 @@ scoop bucket add gz4zzxc https://github.com/gz4zzxc/scoop-gz4zzxc
 | --- | --- | --- |
 | lobehub | LobeChat 桌面客户端 (已弃用) | 2.2.14 |
 | miniforge | Conda-forge 精简版（仅 conda） | 26.9.4-2 |
-| aliyundrive | 阿里云盘官方客户端 | 6.9.1 |
+| aliyundrive | 阿里云盘官方客户端 | 6.9.3 |
 | eudic | 欧路词典：英语词典软件 | 26.11.4.0 |
-| dida365 | 滴答清单：待办/日历/番茄钟 | 8.2.6.0 |
-| motrix-next | 基于 Tauri 重写的 Motrix 下载管理器 | 3.9.9 |
+| dida365 | 滴答清单：待办/日历/番茄钟 | 8.2.7.0 |
+| rayburst | Rayburst（原 Motrix Next）：基于 Tauri 与 aria2 的下载管理器 | 4.1.3 |
 | ndi-tools | NDI 音视频网络工具集 | 6.4 |
-| pixpin | 强大且免费的截图贴图工具（截图/贴图/OCR/标注） | 3.6.6.0 |
+| pixpin | 强大且免费的截图贴图工具（截图/贴图/OCR/标注） | 3.6.7.0 |
 
 > ⚠️ **lobehub 已弃用**：本仓库自 2026-08-24 起冻结在 `2.2.14`，不再自动更新。如需新版请关注上游 https://github.com/lobehub/lobehub 或自行 fork 维护。
 
@@ -109,6 +109,9 @@ scoop install gz4zzxc/ndi-tools
 
 # 安装 PixPin（截图贴图）
 scoop install gz4zzxc/pixpin
+
+# 安装 Rayburst（原 Motrix Next，下载管理器）
+scoop install gz4zzxc/rayburst
 ```
 
 ndi-tools 使用官方完整安装器，不是纯便携包；如果系统中已有通过 Program Files 或 WinGet 安装的 NDI Tools，请先卸载旧版，否则 manifest 会主动中止安装以避免 Inno Setup 注册项冲突。
@@ -124,21 +127,19 @@ PixPin 是免费截图/贴图/长截图/OCR 工具，本仓库使用官方 zip �
 
 ### ☁️ AliyunDrive 安装说明
 
-AliyunDrive 清单已特别配置以处理下载限制：
+AliyunDrive 清单已特别配置以处理 CDN 限制：
 
-- **自动 User-Agent 处理**：清单自动使用正确的 User-Agent 头下载安装程序，避免 403 Forbidden 错误
-- **备用下载方法**：如果主下载方法失败，会自动尝试替代方案
-- **哈希复核**：自动更新工作流会重新计算真实安装包的 SHA256，避免同版本重新打包导致安装失败
-- **进度反馈**：下载和安装期间提供清晰的进度指示和错误消息
+- **自动 User-Agent 处理**：`checkver` 与 `pre_install` 均使用桌面浏览器 `User-Agent` 获取版本与安装包，避免 403 Forbidden 错误
+- **直连下载与校验**：通过 `pre_install` 下载真实安装器并使用 `Expand-7zipArchive` 便携解包，同时校验真实安装包 SHA256
+- **哈希复核**：自动更新工作流会重新计算真实安装包的 SHA256 并回写 `pre_install`，避免同版本重新打包或版本更新后哈希不一致
 
 ### 📖 Eudic 安装说明
 
-Eudic（欧路词典）清单提供全面的英语词典解决方案：
+Eudic（欧路词典）清单采用便携解包方案：
 
-- **自动下载**：清单自动从官方网站下载最新安装程序
-- **智能安装**：自动检测并运行下载的压缩包中的安装程序可执行文件
-- **丰富功能**：支持真人发音、跨软件取词、文章批改、语法错误纠正等
-- **多平台同步**：支持跨设备的云同步学习记录
+- **自动下载**：`checkver.script` 从官方下载页解析 Windows 安装包链接并读取 `eudic_win.exe` 的 `ProductVersion`
+- **嵌套解包**：不运行传统安装程序，直接通过 `Expand-7ZipArchive` 提取内部 `app.7z` 并清理安装残留文件
+- **丰富功能**：支持真人发音、英语翻译、跨软件取词、生词本与云端同步学习记录
 
 ### ✅ Dida365 (TickTick) 便携版说明
 
@@ -175,9 +176,10 @@ scoop install gz4zzxc/dida365
 - **调度时间**：每天 08:00 北京时间（00:00 UTC），以及手动触发
 - **范围**：所有定义了 `checkver` 和 `autoupdate` 的应用
 - **工作原理**：
-  - 运行 `checkver * -u` 更新 `version`、`url` 和 `hash`
-  - 对 AliyunDrive、Dida365 等特殊 CDN 清单额外复核真实安装包哈希
-  - 更新 README 「可用应用」表格中的版本以匹配清单
+  - 校验所有清单的 JSON 语法与 Scoop `schema.json` 规范
+  - 逐个清单独立运行 `checkver.ps1 -Update -ThrowError`（跳过已冻结的清单），避免单个上游波动阻塞其它应用更新
+  - 对 `aliyundrive`、`dida365`、`ndi-tools` 等稳定 URL 或自定义下载清单额外复核真实安装包哈希（含超时与重试保护）
+  - 动态同步 README 「可用应用」表格中的版本并校验一致性
   - 使用 `[skip ci]` 直接提交并推送到 `main` 分支以避免循环
 
 > **注意**：
@@ -202,30 +204,3 @@ scoop install gz4zzxc/dida365
 ## 📜 许可证
 
 本 Bucket 采用 [Unlicense](https://unlicense.org/) 许可证。
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

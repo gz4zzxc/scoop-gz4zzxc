@@ -1,6 +1,5 @@
 {
-    "version": "6.9.1",
-    "useragent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "version": "6.9.3",
     "description": "阿里云盘官方桌面客户端",
     "homepage": "https://www.aliyundrive.com/",
     "license": "Proprietary",
@@ -13,24 +12,23 @@
     "architecture": {
         "64bit": {
             "url": "https://cdn.jsdelivr.net/gh/gz4zzxc/scoop-gz4zzxc@main/LICENSE#/dl-bypass",
-            "hash": "6B0382B16279F26FF69014300541967A356A666EB0B91B422F6862F6B7DAD17E"
+            "hash": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
         }
     },
     "pre_install": [
-        "if (Test-Path \"$dir\\LICENSE\") { Remove-Item \"$dir\\LICENSE\" -Force }",
+        "$ProgressPreference = 'SilentlyContinue'",
+        "@('dl-bypass', 'LICENSE') | ForEach-Object { if (Test-Path \"$dir\\$_\") { Remove-Item \"$dir\\$_\" -Force } }",
         "$downloadUrl = \"https://cdn.aliyundrive.net/downloads/apps/desktop/aDrive-$version.exe\"",
         "$outputFile = \"$dir\\aDrive-$version.exe\"",
-        "$userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'",
+        "$userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'",
         "Invoke-WebRequest -Uri $downloadUrl -UserAgent $userAgent -OutFile $outputFile -UseBasicParsing",
-        "$expectedHash = \"cc40289de6c35821214c816b8a1101c3ada822f05c7da3b770ae432067eea76a\"",
-        "$actualHash = (Get-FileHash -Path $outputFile -Algorithm SHA256).Hash",
-        "if ($actualHash -ne $expectedHash) { throw \"Hash mismatch! Expected: $expectedHash, Actual: $actualHash\" }",
-        "& 7z x \"$outputFile\" -o\"$dir\" -y",
-        "Remove-Item \"$outputFile\" -Force",
+        "$expectedHash = \"3ccbdfa920528bd0295c1197a84bcd552cc1cfe2bf2ad722ace7d5dd93bdb281\"",
+        "$actualHash = (Get-FileHash -Path $outputFile -Algorithm SHA256).Hash.ToLower()",
+        "if ($actualHash -ne $expectedHash.ToLower()) { throw \"Hash mismatch! Expected: $expectedHash, Actual: $actualHash\" }",
+        "Expand-7zipArchive \"$outputFile\" \"$dir\" -Removal",
+        "@('app-64.7z', '$PLUGINSDIR\\app-64.7z', 'app.7z') | ForEach-Object { $nested = Join-Path $dir $_; if (Test-Path $nested) { Expand-7zipArchive $nested $dir -Removal } }",
         "if (-not (Test-Path \"$dir\\aDrive.exe\")) { throw \"Extraction Failed: aDrive.exe not found\" }",
-        "if (Test-Path \"$dir\\app-64.7z\") { & 7z x \"$dir\\app-64.7z\" -o\"$dir\" -y; Remove-Item \"$dir\\app-64.7z\" -Force }",
-        "if (Test-Path \"$dir\\app.7z\") { & 7z x \"$dir\\app.7z\" -o\"$dir\" -y; Remove-Item \"$dir\\app.7z\" -Force }",
-        "@('uninst.exe.nsis', '$PLUGINSDIR') | ForEach-Object { if (Test-Path \"$dir\\$_\") { Remove-Item \"$dir\\$_\" -Recurse -Force -ErrorAction SilentlyContinue } }"
+        "@('Uninstall.exe.nsis', 'uninst.exe.nsis', '$PLUGINSDIR', '$TEMP') | ForEach-Object { if (Test-Path \"$dir\\$_\") { Remove-Item \"$dir\\$_\" -Recurse -Force -ErrorAction SilentlyContinue } }"
     ],
     "bin": "aDrive.exe",
     "shortcuts": [
@@ -47,16 +45,13 @@
     "checkver": {
         "url": "https://www.aliyundrive.com/download",
         "regex": "aDrive-([\\d.]+)\\.exe",
-        "useragent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        "useragent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://cdn.aliyundrive.net/downloads/apps/desktop/aDrive-$version.exe"
+                "url": "https://cdn.jsdelivr.net/gh/gz4zzxc/scoop-gz4zzxc@main/LICENSE#/dl-bypass"
             }
-        },
-        "hash": {
-            "mode": "download"
         }
     }
 }

@@ -1,0 +1,55 @@
+{
+    "version": "4.1.3",
+    "description": "Rayburst（原 Motrix Next）：基于 Tauri 与 aria2 的现代开源下载管理器",
+    "homepage": "https://rayburst.pages.dev",
+    "license": {
+        "identifier": "MIT",
+        "url": "https://github.com/AnInsomniacy/rayburst/blob/main/LICENSE"
+    },
+    "notes": [
+        "使用 7-Zip 直接解包官方 Windows NSIS 安装器到 Scoop 目录，不写入 Program Files，也不依赖 UAC",
+        "上游未进行代码签名，首次下载或运行时可能被浏览器或杀毒软件提示风险",
+        "更新时如提示文件占用，请先退出 Rayburst 托盘与主程序后再执行 scoop update rayburst"
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/AnInsomniacy/rayburst/releases/download/v4.1.3/Rayburst_4.1.3_x64-setup.exe",
+            "hash": "a8466a4387863928dad0b8853342479139bdec6a0a9786b05affda1f361be1d3"
+        },
+        "arm64": {
+            "url": "https://github.com/AnInsomniacy/rayburst/releases/download/v4.1.3/Rayburst_4.1.3_arm64-setup.exe",
+            "hash": "c59b85afcda82a261eb4fcc704acaac8960cc111ca62c3b4391b9bcf0e45f130"
+        }
+    },
+    "installer": {
+        "script": [
+            "$installer = Get-ChildItem -Path $dir -Filter 'Rayburst_*_*-setup.exe' -File | Select-Object -First 1 -ExpandProperty FullName",
+            "if (-not $installer -or -not (Test-Path $installer)) { throw '未找到 Rayburst 安装器文件' }",
+            "Expand-7zipArchive $installer $dir -Removal",
+            "if (-not (Test-Path (Join-Path $dir 'rayburst.exe'))) { throw '解包失败：未找到 rayburst.exe' }",
+            "@('$PLUGINSDIR', 'uninstall.exe') | ForEach-Object { if (Test-Path (Join-Path $dir $_)) { Remove-Item (Join-Path $dir $_) -Recurse -Force -ErrorAction SilentlyContinue } }"
+        ]
+    },
+    "bin": "rayburst.exe",
+    "shortcuts": [
+        [
+            "rayburst.exe",
+            "Rayburst"
+        ]
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/AnInsomniacy/rayburst/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "v([\\d.]+)"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/AnInsomniacy/rayburst/releases/download/v$version/Rayburst_$version_x64-setup.exe"
+            },
+            "arm64": {
+                "url": "https://github.com/AnInsomniacy/rayburst/releases/download/v$version/Rayburst_$version_arm64-setup.exe"
+            }
+        }
+    }
+}

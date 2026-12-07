@@ -16,6 +16,7 @@ permissions:
 jobs:
   update-manifests:
     runs-on: windows-latest
+    timeout-minutes: 30
     concurrency:
       group: update-manifests-${{ github.ref }}
       cancel-in-progress: true
@@ -48,7 +49,23 @@ jobs:
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           scoop config aria2-warning-enabled false
-          scoop install git
+          if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+            scoop install git
+          }
+
+      - name: Validate Scoop schema
+        shell: pwsh
+        run: |
+          $schemaPath = "$env:USERPROFILE\scoop\apps\scoop\current\schema.json"
+          if (-not (Test-Path $schemaPath)) {
+            throw "Scoop schema.json not found at $schemaPath"
+          }
+          $schema = Get-Content -LiteralPath $schemaPath -Raw -Encoding UTF8
+          Get-ChildItem bucket -Filter '*.json' | Sort-Object Name | ForEach-Object {
+            $raw = Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8
+            Test-Json -Json $raw -Schema $schema -ErrorAction Stop | Out-Null
+            Write-Host "✅ $($_.Name) matches Scoop schema"
+          }
 
       - name: Run checkver for all manifests
         id: checkver
@@ -61,16 +78,33 @@ jobs:
             Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/bin/checkver.ps1' -OutFile $checkver
           }
 
+          $aliyundrivePrevVersion = ''
+          if (Test-Path 'bucket/aliyundrive.json') {
+            $aliyundrivePrevVersion = [string](Get-Content 'bucket/aliyundrive.json' -Raw -Encoding UTF8 | ConvertFrom-Json).version
+          }
+
           # Run each manifest in its own process so a transient upstream error
           # cannot prevent other manifests from updating and being committed.
           $failed = @()
           Get-ChildItem bucket -Filter '*.json' | Sort-Object Name | ForEach-Object {
             $manifest = $_
+            $json = Get-Content -LiteralPath $manifest.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+            if (-not $json.PSObject.Properties['checkver']) {
+              Write-Host "Skipping $($manifest.Name) (no checkver defined)" -ForegroundColor DarkGray
+              return
+            }
+
             Write-Host "Checking $($manifest.Name)..." -ForegroundColor Cyan
-            & pwsh -NoProfile -File $checkver $manifest.FullName -Update -ThrowError
-            if ($LASTEXITCODE -ne 0) {
+            $outputLines = & pwsh -NoProfile -File $checkver $manifest.FullName -Update -ThrowError 2>&1 | ForEach-Object {
+              $line = $_.ToString()
+              Write-Host $line
+              $line
+            }
+            $exitCode = $LASTEXITCODE
+            $hasCheckverError = $outputLines | Where-Object { $_ -match "couldn't match|(?i)\bERROR:" }
+            if ($exitCode -ne 0 -or $hasCheckverError) {
               $failed += $manifest.Name
-              Write-Host "::warning file=bucket/$($manifest.Name)::checkver exited with code $LASTEXITCODE; continuing" -ForegroundColor Yellow
+              Write-Host "::warning file=bucket/$($manifest.Name)::checkver reported an error (exit=$exitCode); continuing" -ForegroundColor Yellow
             }
           }
 
@@ -78,9 +112,12 @@ jobs:
             Write-Host "checkver warnings (updates from other manifests will still be committed): $($failed -join ', ')" -ForegroundColor Yellow
           }
           Add-Content -Path $env:GITHUB_OUTPUT -Value "failed=$($failed -join ',')"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "aliyundrive_prev_version=$aliyundrivePrevVersion"
 
       - name: Re-validate hashes for stable-URL apps
         shell: pwsh
+        env:
+          ALIYUNDRIVE_PREV_VERSION: ${{ steps.checkver.outputs.aliyundrive_prev_version }}
         run: |
           $ProgressPreference = 'SilentlyContinue'
           $stableUrlApps = @('aliyundrive', 'dida365', 'ndi-tools')
@@ -100,9 +137,11 @@ jobs:
                   Remove-Item $OutFile -Force -ErrorAction SilentlyContinue
                 }
                 $params = @{
-                  Uri             = $Uri
-                  OutFile         = $OutFile
-                  UseBasicParsing = $true
+                  Uri                = $Uri
+                  OutFile            = $OutFile
+                  UseBasicParsing    = $true
+                  TimeoutSec         = 180
+                  MaximumRedirection = 10
                 }
                 if ($Headers) { $params['Headers'] = $Headers }
                 Invoke-WebRequest @params
@@ -135,10 +174,20 @@ jobs:
             if ($app -eq 'aliyundrive') {
               $downloadUrl = "https://cdn.aliyundrive.net/downloads/apps/desktop/aDrive-$($manifest.version).exe"
               $tmpFile = Join-Path $env:RUNNER_TEMP "$app-64bit.exe"
+              $ua = if ($manifest.checkver -and $manifest.checkver.useragent) {
+                [string]$manifest.checkver.useragent
+              } else {
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+              }
               Write-Host "Re-validating $app (64bit): downloading..." -ForegroundColor Cyan
-              $ok = Invoke-DownloadWithRetry -Uri $downloadUrl -OutFile $tmpFile -Headers @{ 'User-Agent' = $manifest.useragent }
+              $ok = Invoke-DownloadWithRetry -Uri $downloadUrl -OutFile $tmpFile -Headers @{ 'User-Agent' = $ua }
               if (-not $ok) {
-                Write-Host "  Skipping $app hash re-validation (download failed; non-fatal)" -ForegroundColor Yellow
+                if ((-not [string]::IsNullOrWhiteSpace($env:ALIYUNDRIVE_PREV_VERSION)) -and ($manifest.version -ne $env:ALIYUNDRIVE_PREV_VERSION)) {
+                  git checkout -- $manifestPath
+                  Write-Host "::warning file=$manifestPath::Reverted aliyundrive.json bump to $($manifest.version) because installer download failed and expectedHash could not be updated." -ForegroundColor Yellow
+                } else {
+                  Write-Host "  Skipping $app hash re-validation (download failed; non-fatal)" -ForegroundColor Yellow
+                }
                 continue
               }
               $actualHash = (Get-FileHash $tmpFile -Algorithm SHA256).Hash.ToLower()
@@ -248,7 +297,7 @@ jobs:
           }
 
           if ($originalContent -ne $script:content) {
-            Set-Content -Path $path -Value $script:content -Encoding UTF8
+            Set-Content -Path $path -Value $script:content -Encoding UTF8NoBOM -NoNewline
             Write-Host 'README updated with latest versions.' -ForegroundColor Green
           } else {
             Write-Host 'README already up to date.'
@@ -297,6 +346,8 @@ jobs:
       - name: Show changes
         id: diff
         shell: pwsh
+        env:
+          CHECKVER_FAILED: ${{ steps.checkver.outputs.failed }}
         run: |
           $changed = git status --porcelain -- bucket/*.json README.md
           $changed | Write-Host
@@ -304,6 +355,28 @@ jobs:
             Add-Content -Path $env:GITHUB_OUTPUT -Value 'changed=true'
           } else {
             Add-Content -Path $env:GITHUB_OUTPUT -Value 'changed=false'
+          }
+
+          if ($env:GITHUB_STEP_SUMMARY) {
+            $summary = @('## Excavator Run Summary', '')
+            if (-not [string]::IsNullOrWhiteSpace($env:CHECKVER_FAILED)) {
+              $summary += "- **Checkver warnings**: $($env:CHECKVER_FAILED)"
+            } else {
+              $summary += '- **Checkver**: all manifests succeeded'
+            }
+            $changedManifests = @(git diff --name-only -- 'bucket/*.json')
+            if ($changedManifests.Count -gt 0) {
+              $summary += '- **Updated manifests**:'
+              foreach ($file in $changedManifests) {
+                if (Test-Path -LiteralPath $file) {
+                  $ver = (Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json).version
+                  $summary += "  - ``$file`` → ``$ver``"
+                }
+              }
+            } else {
+              $summary += '- **Manifest changes**: none'
+            }
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($summary -join "`n") -Encoding UTF8
           }
 
       - name: Validate pull request autoupdate diff

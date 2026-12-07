@@ -50,10 +50,11 @@ iwr -useb https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/bin/chec
 - **Pipeline**:
   1. Validate all JSON manifests
   2. Install Scoop transiently on the Windows runner
-  3. Run `checkver * -u` to update versions, URLs, hashes
-  4. Re-validate hashes for stable-URL apps (catches upstream repacks — see dida365)
-  5. Sync README.md version table via PowerShell regex
-  6. Commit to `main` with `[skip ci]` to avoid workflow loops
+  3. Validate all manifests against Scoop's `schema.json`
+  4. Run `checkver.ps1 -Update -ThrowError` per manifest (skipping frozen manifests without `checkver`, capturing `couldn't match` / error output)
+  5. Re-validate hashes for stable-URL / custom-download apps (`aliyundrive`, `dida365`, `ndi-tools` — catches upstream repacks and refreshes `aliyundrive`'s `$expectedHash`)
+  6. Sync and validate README.md version table dynamically from `bucket/*.json`
+  7. Commit to `main` with `[skip ci]` to avoid workflow loops
 
 ### Manifest Patterns
 
@@ -94,12 +95,25 @@ Designed to coexist with other Python managers (uv, system python).
 - **install**: NSIS installer with `/InstallationType=JustMe /AddToPath=0 /RegisterPython=0 /S`
 - **cleanup**: `installer.script` removes the old `Miniforge3` subdir before install to avoid "directory not empty"
 
-#### 5. LobeHub (standard NSIS installer)
+#### 5. LobeHub (frozen NSIS installer)
 
-Standard electron-builder NSIS setup.
+Standard electron-builder NSIS setup. Frozen at `2.2.14` (deprecated; no `checkver`).
 
 - **install**: `installer.args: ["/S", "/D=$dir"]` for silent install to a custom directory
-- **checkver**: queries GitHub Releases API for the latest tag
+- **bin**: `[["LobeHub.exe", "lobehub"]]`
+
+#### 6. Rayburst (formerly Motrix Next — 7-Zip NSIS extraction)
+
+`AnInsomniacy/motrix-next` was renamed upstream to `AnInsomniacy/rayburst`.
+
+- **architecture**: provides both `64bit` (`x64-setup.exe`) and `arm64` (`arm64-setup.exe`)
+- **install**: `installer.script` extracts the NSIS installer with `Expand-7zipArchive`, verifies `rayburst.exe`, and removes `$PLUGINSDIR` / `uninstall.exe`
+- **checkver**: queries GitHub Releases API (`AnInsomniacy/rayburst`) for the latest tag
+
+#### 7. PixPin & NDI Tools
+
+- **PixPin (`pixpin.json`)**: Official portable zip (`extract_dir: "PixPin"`), persists `Config`, `Data`, `History`; `checkver` parses Schema.org `softwareVersion` from `https://pixpinapp.com/`.
+- **NDI Tools (`ndi-tools.json`)**: Full official Inno Setup installer (`/VERYSILENT /DIR=$dir`) with conflict detection against existing native/WinGet installations and stable-URL hash re-validation in CI.
 
 ## Development Guidelines
 
@@ -132,7 +146,7 @@ Standard electron-builder NSIS setup.
    - The workflow auto-updates the version table in README.md
    - Format: `| App | Description | Version |`
    - App key must match the filename (without `.json`) for the regex to work
-   - See `excavator.yml` (`$apps` array) for the app mapping
+   - App rows are derived dynamically from `bucket/*.json` in `excavator.yml`
 
 ## Commit Conventions
 
@@ -151,7 +165,7 @@ gh run view <run-id>
 
 ### Manifest not updating in README
 
-Ensure the app is in the `$apps` array in `excavator.yml`.
+Ensure the README table row key matches the manifest filename (without `.json`) and follows `| App | Description | Version |`.
 
 ### checkver script failures
 
