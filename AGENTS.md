@@ -95,14 +95,7 @@ Designed to coexist with other Python managers (uv, system python).
 - **install**: NSIS installer with `/InstallationType=JustMe /AddToPath=0 /RegisterPython=0 /S`
 - **cleanup**: `installer.script` removes the old `Miniforge3` subdir before install to avoid "directory not empty"
 
-#### 5. LobeHub (frozen NSIS installer)
-
-Standard electron-builder NSIS setup. Frozen at `2.2.14` (deprecated; no `checkver`).
-
-- **install**: `installer.args: ["/S", "/D=$dir"]` for silent install to a custom directory
-- **bin**: `[["LobeHub.exe", "lobehub"]]`
-
-#### 6. Rayburst (formerly Motrix Next — 7-Zip NSIS extraction)
+#### 5. Rayburst (formerly Motrix Next — 7-Zip NSIS extraction)
 
 `AnInsomniacy/motrix-next` was renamed upstream to `AnInsomniacy/rayburst`.
 
@@ -110,7 +103,7 @@ Standard electron-builder NSIS setup. Frozen at `2.2.14` (deprecated; no `checkv
 - **install**: `installer.script` extracts the NSIS installer with `Expand-7zipArchive`, verifies `rayburst.exe`, and removes `$PLUGINSDIR` / `uninstall.exe`
 - **checkver**: queries GitHub Releases API (`AnInsomniacy/rayburst`) for the latest tag
 
-#### 7. PixPin & NDI Tools
+#### 6. PixPin & NDI Tools
 
 - **PixPin (`pixpin.json`)**: Official portable zip (`extract_dir: "PixPin"`), persists `Config`, `Data`, `History`; `checkver` parses Schema.org `softwareVersion` from `https://pixpinapp.com/`.
 - **NDI Tools (`ndi-tools.json`)**: Full official Inno Setup installer (`/VERYSILENT /DIR=$dir`) with conflict detection against existing native/WinGet installations and stable-URL hash re-validation in CI.

@@ -23,7 +23,6 @@ scoop bucket add gz4zzxc https://github.com/gz4zzxc/scoop-gz4zzxc
 
 | App | Description | Version |
 | --- | --- | --- |
-| lobehub | LobeChat 桌面客户端 (已弃用) | 2.2.14 |
 | miniforge | Conda-forge 精简版（仅 conda） | 26.9.4-2 |
 | aliyundrive | 阿里云盘官方客户端 | 6.9.3 |
 | eudic | 欧路词典：英语词典软件 | 26.11.4.0 |
@@ -31,8 +30,6 @@ scoop bucket add gz4zzxc https://github.com/gz4zzxc/scoop-gz4zzxc
 | rayburst | Rayburst（原 Motrix Next）：基于 Tauri 与 aria2 的下载管理器 | 4.1.3 |
 | ndi-tools | NDI 音视频网络工具集 | 6.4 |
 | pixpin | 强大且免费的截图贴图工具（截图/贴图/OCR/标注） | 3.6.7.0 |
-
-> ⚠️ **lobehub 已弃用**：本仓库自 2026-08-24 起冻结在 `2.2.14`，不再自动更新。如需新版请关注上游 https://github.com/lobehub/lobehub 或自行 fork 维护。
 
 ### 🐍 Miniforge (conda-forge minimal installer)
 
