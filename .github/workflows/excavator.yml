@@ -49,6 +49,7 @@ jobs:
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           scoop config aria2-warning-enabled false
+          New-Item -ItemType Directory -Path "$env:USERPROFILE\scoop\cache" -Force | Out-Null
           if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
             scoop install git
           }
@@ -101,7 +102,7 @@ jobs:
               $line
             }
             $exitCode = $LASTEXITCODE
-            $hasCheckverError = $outputLines | Where-Object { $_ -match "couldn't match|(?i)\bERROR:" }
+            $hasCheckverError = $outputLines | Where-Object { $_ -match "couldn't match|(?i)\bERROR:|Exception:" }
             if ($exitCode -ne 0 -or $hasCheckverError) {
               $failed += $manifest.Name
               Write-Host "::warning file=bucket/$($manifest.Name)::checkver reported an error (exit=$exitCode); continuing" -ForegroundColor Yellow

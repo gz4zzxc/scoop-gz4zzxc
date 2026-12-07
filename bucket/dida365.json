@@ -31,6 +31,7 @@
             "$ProgressPreference = 'SilentlyContinue'",
             "$dl_url64 = 'https://www.dida365.com/down/getApp/download?type=win64'",
             "$tmp = cache_path 'dida365' '64bit' 'https://www.dida365.com/down/getApp/download?type=win64#/dl.exe'",
+            "New-Item -ItemType Directory -Path (Split-Path -Parent $tmp) -Force | Out-Null",
             "$lastErr = $null",
             "$ok = $false",
             "for ($i = 1; $i -le 3; $i++) {",
