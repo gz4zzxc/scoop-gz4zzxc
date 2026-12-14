@@ -1,5 +1,5 @@
 {
-    "version": "3.6.7.0",
+    "version": "3.7.4.5",
     "description": "强大且免费的截图贴图工具（支持截图、长截图、贴图、OCR 文字识别、标注）",
     "homepage": "https://pixpin.cn/",
     "license": "Freeware",
@@ -8,8 +8,8 @@
         "用户配置（Config）、历史记录（History）等已通过 persist 持久化，更新版本不会丢失",
         "更新时如提示文件占用，请先退出 PixPin 托盘与主程序后再执行 scoop update pixpin"
     ],
-    "url": "https://download.pixpinapp.com/PixPin_win_3.6.7.0.zip",
-    "hash": "54df476e908f62de46e24d32450599f87e9d815dab452acfbe1d48985248c69b",
+    "url": "https://download.pixpinapp.com/PixPin_win_3.7.4.5.zip",
+    "hash": "88f4a05871f7dc9be469cb0141e41efbbc63bd3bf710e80f5ff318c18494d586",
     "extract_dir": "PixPin",
     "bin": [
         [
