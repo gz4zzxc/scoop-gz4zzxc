@@ -29,7 +29,7 @@ scoop bucket add gz4zzxc https://github.com/gz4zzxc/scoop-gz4zzxc
 | dida365 | 滴答清单：待办/日历/番茄钟 | 8.2.7.1 |
 | rayburst | Rayburst（原 Motrix Next）：基于 Tauri 与 aria2 的下载管理器 | 4.1.3 |
 | ndi-tools | NDI 音视频网络工具集 | 6.4 |
-| pixpin | 强大且免费的截图贴图工具（截图/贴图/OCR/标注） | 3.7.4.5 |
+| pixpin | 强大且免费的截图贴图工具（截图/贴图/OCR/标注） | 3.7.4.8 |
 
 ### 🐍 Miniforge (conda-forge minimal installer)
 
