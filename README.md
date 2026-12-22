@@ -23,7 +23,7 @@ scoop bucket add gz4zzxc https://github.com/gz4zzxc/scoop-gz4zzxc
 
 | App | Description | Version |
 | --- | --- | --- |
-| miniforge | Conda-forge 精简版（仅 conda） | 26.9.4-2 |
+| miniforge | Conda-forge 精简版（仅 conda） | 26.11.0-0 |
 | aliyundrive | 阿里云盘官方客户端 | 6.9.3 |
 | eudic | 欧路词典：英语词典软件 | 26.11.4.0 |
 | dida365 | 滴答清单：待办/日历/番茄钟 | 8.2.7.1 |
