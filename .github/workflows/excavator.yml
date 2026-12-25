@@ -121,7 +121,7 @@ jobs:
           ALIYUNDRIVE_PREV_VERSION: ${{ steps.checkver.outputs.aliyundrive_prev_version }}
         run: |
           $ProgressPreference = 'SilentlyContinue'
-          $stableUrlApps = @('aliyundrive', 'dida365', 'ndi-tools')
+          $stableUrlApps = @('aliyundrive', 'dida365', 'eudic', 'ndi-tools')
           $maxAttempts = 3
           $backoffSeconds = @(5, 15, 30)
 
