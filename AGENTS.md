@@ -56,7 +56,7 @@ iwr -useb https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/bin/chec
   2. Install Scoop transiently on the Windows runner
   3. Validate all manifests against Scoop's `schema.json`
   4. Run `checkver.ps1 -Update -ThrowError` per manifest (skipping frozen manifests without `checkver`, capturing `couldn't match` / error output)
-  5. Re-validate hashes for stable-URL / custom-download apps (`aliyundrive`, `dida365`, `ndi-tools` — catches upstream repacks and refreshes `aliyundrive`'s `$expectedHash`)
+  5. Re-validate hashes for stable-URL / custom-download apps (`aliyundrive`, `dida365`, `eudic`, `ndi-tools` — catches upstream repacks and refreshes `aliyundrive`'s `$expectedHash`)
   6. Sync and validate README.md version table dynamically from `bucket/*.json`
   7. Commit to `main` with `[skip ci]` to avoid workflow loops
 
